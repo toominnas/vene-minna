@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Vene-Minna">
-<title>Vene-Minna 2.2.2</title>
+<title>Vene-Minna 2.2.3</title>
 <style>
 :root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#173042;background:#f3f7f8}
 *{box-sizing:border-box}body{margin:0}header{background:#12384b;color:white;padding:22px 18px}
@@ -63,7 +63,7 @@ button.danger{background:#f8dddd;color:#8a2424}
 </style>
 </head>
 <body>
-<header><div class="headerbar"><div><h1>⛵ Vene-Minna 2.2.2</h1><p>Lähtötarkistus ja veneilypäiväkirja</p></div><div class="headerstatus" aria-live="polite"><span id="loginIndicator" class="statuschip status-bad"><span class="statusdot">✕</span><span>Ei kirjautunut</span></span><span id="cloudIndicator" class="statuschip status-bad"><span class="statusdot">✕</span><span>Pilvipalvelu</span></span><button id="refreshBtn" class="hidden" type="button" title="Hae uusimmat tiedot Supabasesta">↻ Päivitä tiedot</button><span id="refreshStatus" class="statuschip" role="status" aria-live="polite"></span></div></div><p id="offlineNotice" class="muted hidden" style="color:#ffe08a;margin:12px 0 0" role="status" aria-live="polite">Offline-tila: tarkistuslista ja keskeneräinen lähtötarkistus tallentuvat tähän laitteeseen. Loki ja historia ovat käytettävissä verkkoyhteydellä.</p></header>
+<header><div class="headerbar"><div><h1>⛵ Vene-Minna 2.2.3</h1><p>Lähtötarkistus ja veneilypäiväkirja</p></div><div class="headerstatus" aria-live="polite"><span id="loginIndicator" class="statuschip status-bad"><span class="statusdot">✕</span><span>Ei kirjautunut</span></span><span id="cloudIndicator" class="statuschip status-bad"><span class="statusdot">✕</span><span>Pilvipalvelu</span></span><button id="refreshBtn" class="hidden" type="button" title="Hae uusimmat tiedot Supabasesta">↻ Päivitä tiedot</button><span id="refreshStatus" class="statuschip" role="status" aria-live="polite"></span></div></div><p id="offlineNotice" class="muted hidden" style="color:#ffe08a;margin:12px 0 0" role="status" aria-live="polite">Offline-tila: tarkistuslista ja keskeneräinen lähtötarkistus tallentuvat tähän laitteeseen. Loki ja historia ovat käytettävissä verkkoyhteydellä.</p></header>
 <main>
 <section id="authPanel" class="panel">
 <h2>Kirjautuminen</h2>
@@ -214,13 +214,36 @@ function applyOfflineUi(){
  if(!canUseChecklist && !draft.editId)el("checkStatus").textContent="Lähtötarkistuslista on käytettävissä vain rekisteröidyllä puhelimeenlla.";
 }
 async function fetchCloud(){await ensureToken();const x=await api('/rest/v1/vene_minna_data?id=eq.1&select=data');return x?.[0]?.data||{}}
+function tripStamp(t){
+ const n=Date.parse(t?.updatedAt||"");
+ return Number.isFinite(n)?n:0;
+}
+function mergeTripRecords(remoteTrips,localTrips){
+ const merged=new Map();
+ (Array.isArray(remoteTrips)?remoteTrips:[]).forEach(t=>{if(t&&t.id)merged.set(t.id,t)});
+ (Array.isArray(localTrips)?localTrips:[]).forEach(t=>{
+  if(!t||!t.id)return;
+  const remote=merged.get(t.id);
+  if(!remote){merged.set(t.id,t);return}
+  if(tripStamp(t)>tripStamp(remote))merged.set(t.id,t);
+ });
+ return [...merged.values()];
+}
 function cloudSnapshot(snapshot){
  const copy=JSON.parse(JSON.stringify(snapshot||{}));
  copy.trips=(copy.trips||[]).filter(t=>t.departureFinalized===true || t.departureFinalized===undefined);
  delete copy.draft;
  return copy;
 }
-async function putCloud(snapshot){await ensureToken();const safe=cloudSnapshot(snapshot);await api('/rest/v1/vene_minna_data?id=eq.1',{method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify({data:safe,updated_at:new Date().toISOString()})})}
+async function putCloud(snapshot){
+ await ensureToken();
+ const safe=cloudSnapshot(snapshot);
+ const remote=await fetchCloud();
+ const merged={...remote,...safe};
+ merged.trips=mergeTripRecords(remote.trips,safe.trips);
+ await api('/rest/v1/vene_minna_data?id=eq.1',{method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify({data:merged,updated_at:new Date().toISOString()})});
+ return merged;
+}
 function queueSync(){if(!cloudReady||offlineMode)return;revision++;syncPending=true;clearTimeout(syncTimer);cloudMessage('Tallennetaan…');syncTimer=setTimeout(flushSync,650)}
 async function flushSync(){if(syncing||!syncPending||!cloudReady)return;syncing=true;syncPending=false;let n=revision;let snapshot=JSON.parse(JSON.stringify(data));try{await putCloud(snapshot);if(n===revision)cloudMessage('Tallennettu pilveen ✓');else syncPending=true}catch(e){syncPending=true;cloudMessage('Tallennus epäonnistui: '+e.message+' — kokeile uudelleen');}finally{syncing=false;if(syncPending&&cloudReady)syncTimer=setTimeout(flushSync,5000)}}
 async function loadCloud(){cloudMessage('Haetaan pilvitietoja…');const remote=await fetchCloud();const local=getLocal();const remoteHasContent=localHasContent(remote);
@@ -286,19 +309,18 @@ async function refreshCloudData(){
  if(btn.disabled)return;
  btn.disabled=true;status.textContent="Päivitetään…";
  try{
-  // Varmista ensin, että tämän selaimen automaattitallennus on valmis.
+  // Fetch cloud first; never upload this browser's possibly stale snapshot during refresh.
   while(syncing)await new Promise(resolve=>setTimeout(resolve,100));
-  if(syncPending)await flushSync();
-  while(syncing)await new Promise(resolve=>setTimeout(resolve,100));
-  if(syncPending)throw Error("Tämän selaimen muutoksia ei saatu tallennettua. Päivitys keskeytettiin.");
   const remote=await fetchCloud();
   if(!localHasContent(remote)&&localHasContent(data))throw Error("Pilvitietokanta näyttää tyhjältä. Paikallisia tietoja ei korvattu.");
-  data={...freshData(),...remote,items:Array.isArray(remote.items)&&remote.items.length?remote.items:[...DEFAULT_ITEMS],trips:Array.isArray(remote.trips)?remote.trips:[]};
+  const merged={...freshData(),...remote};
+  merged.trips=mergeTripRecords(remote.trips,data.trips);
+  data={...merged,items:Array.isArray(remote.items)&&remote.items.length?remote.items:[...DEFAULT_ITEMS]};
   draft=data.draft||freshDraft();
   localStorage.setItem(KEY,JSON.stringify(data));
   loadDraft();renderChecklist();renderHistory();renderSettings();
   status.textContent="Uusimmat pilvitiedot haettu ✓";
-  cloudMessage("Pilvitiedot päivitetty ✓");
+  cloudMessage("Pilvitiedot päivitetty turvallisesti ✓");
  }catch(e){status.textContent="Päivitys epäonnistui: "+e.message;cloudMessage("Päivitys epäonnistui: "+e.message)}
  finally{btn.disabled=false}
 }
@@ -338,7 +360,7 @@ function persist(){
    const raw=Number(l.distance)||0, unit=l.unit||"km";
    const km=raw?(unit==="km"?raw:raw*1.852):null;
    const nm=raw?(unit==="NM"?raw:raw/1.852):null;
-   data.trips[idx]={...old,...l,date:draft.date||old.date,checks:{...draft.checks},checkComplete:!!draft.checkComplete,checkCompletedAt:draft.checkCompletedAt||old.checkCompletedAt||null,confirmed:!!draft.confirmed,confirmedAt:draft.confirmed?(draft.confirmedAt||old.confirmedAt||new Date().toISOString()):null,itemSnapshot:old.itemSnapshot||draft.itemSnapshot||[...data.items],km,nm,total:el("total")?el("total").value:(l.total||"")};
+   data.trips[idx]={...old,...l,date:draft.date||old.date,checks:{...draft.checks},checkComplete:!!draft.checkComplete,checkCompletedAt:draft.checkCompletedAt||old.checkCompletedAt||null,confirmed:!!draft.confirmed,confirmedAt:draft.confirmed?(draft.confirmedAt||old.confirmedAt||new Date().toISOString()):null,itemSnapshot:old.itemSnapshot||draft.itemSnapshot||[...data.items],km,nm,total:el("total")?el("total").value:(l.total||""),updatedAt:new Date().toISOString()};
   }
  }
  localStorage.setItem(KEY,JSON.stringify(data));
@@ -435,7 +457,7 @@ el("cardTime").onchange=updateEditedCardDateTime;
 el("completeCheck").onclick=()=>{
  if(draft.editId || draft.activeTripId)return;
  const completedAt=new Date().toISOString();
- const trip={id:crypto.randomUUID(),date:draft.date||new Date().toLocaleDateString('sv-SE'),checkCompletedAt:completedAt,departureFinalized:false,confirmed:false,confirmedAt:null,checks:{...draft.checks},checkComplete:true,itemSnapshot:[...data.items],log:{},distance:"",unit:"km",start:"",stop:"",moving:"",motor:"",route:"",km:null,nm:null,total:""};
+ const trip={id:crypto.randomUUID(),updatedAt:new Date().toISOString(),date:draft.date||new Date().toLocaleDateString('sv-SE'),checkCompletedAt:completedAt,departureFinalized:false,confirmed:false,confirmedAt:null,checks:{...draft.checks},checkComplete:true,itemSnapshot:[...data.items],log:{},distance:"",unit:"km",start:"",stop:"",moving:"",motor:"",route:"",km:null,nm:null,total:""};
  data.trips.unshift(trip);
  draft={...freshDraft(),date:trip.date,checks:{...trip.checks},checkComplete:true,checkCompletedAt:completedAt,activeTripId:trip.id,itemSnapshot:[...trip.itemSnapshot],log:{}};
  data.draft=draft;localStorage.setItem(KEY,JSON.stringify(data));
@@ -449,7 +471,7 @@ el("finalizeDeparture").onclick=async()=>{
  const accepted=window.confirm("Vahvistetaanko lähtötarkistus ja lukitaan tarkistuslista?\\n\\nKyllä: lista lukitaan ja kortti siirtyy pilveen. Loki avautuu tämän jälkeen.\\nEi: palaa tarkistuslistaan ja jatka muokkaamista.");
  if(!accepted){el("checkStatus").textContent="Lähtötarkistusta ei vielä loppuvahvistettu. Voit jatkaa listan muokkaamista.";return}
  const btn=el("finalizeDeparture");btn.disabled=true;
- try{trip.departureFinalized=true;trip.departureFinalizedAt=new Date().toISOString();await putCloud(data);
+ try{trip.departureFinalized=true;trip.departureFinalizedAt=new Date().toISOString();trip.updatedAt=new Date().toISOString();await putCloud(data);
  draft=freshDraft();data.draft=draft;localStorage.setItem(KEY,JSON.stringify(data));
  loadDraft();renderHistory();renderChecklist();applyOfflineUi();el("checkStatus").textContent="Lähtötarkistus vahvistettu ja kortti synkronoitu pilveen ✓";
  }catch(e){trip.departureFinalized=false;el("checkStatus").textContent="Synkronointi epäonnistui: "+e.message;}
@@ -461,7 +483,7 @@ el("saveTrip").onclick=()=>{
  const wasEditing=!!draft.editId;
  const old=draft.editId?data.trips.find(t=>t.id===draft.editId):null;
  const log={...(old||{}),...(draft.log||{}),date:draft.date,checkCompletedAt:draft.checkCompletedAt||old?.checkCompletedAt||null,confirmed:draft.editId?!!draft.confirmed:false,confirmedAt:draft.editId&&draft.confirmed?(draft.confirmedAt||old?.confirmedAt||new Date().toISOString()):null,checks:{...draft.checks},checkComplete:draft.checkComplete,km:el("distance").value?(el("distanceUnit").value==="km"?Number(el("distance").value):Number(el("distance").value)*1.852):null,nm:el("distance").value?(el("distanceUnit").value==="NM"?Number(el("distance").value):Number(el("distance").value)/1.852):null,total:el("total").value};
- log.id=draft.editId||crypto.randomUUID();log.itemSnapshot=old?.itemSnapshot||draft.itemSnapshot||[...data.items];
+ log.id=draft.editId||crypto.randomUUID();log.updatedAt=new Date().toISOString();log.itemSnapshot=old?.itemSnapshot||draft.itemSnapshot||[...data.items];
  const existing=data.trips.findIndex(t=>t.id===log.id);if(existing>=0)data.trips[existing]=log;else data.trips.unshift(log);
  draft=freshDraft();persist();loadDraft();renderChecklist();renderHistory();
  el("saveStatus").textContent=wasEditing?"Muutokset tallennettu historiaan.":"Veneilykerran lokitiedot tallennettu historiaan.";

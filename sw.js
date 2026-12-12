@@ -1,4 +1,4 @@
-const CACHE_NAME = "vene-minna-shell-222";
+const CACHE_NAME = "vene-minna-shell-223";
 const APP_SHELL = [
   "./",
   "./index.html",
