@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "Vene-Minna 2.1",
+  "short_name": "Vene-Minna",
+  "description": "Veneilyn lähtötarkistus ja päiväkirja",
+  "lang": "fi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f7f8",
+  "theme_color": "#12384b",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
