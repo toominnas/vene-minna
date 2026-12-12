@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#12384b">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vene-Minna">
+<title>Vene-Minna 2.1 – korjaustesti 2</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#173042;background:#f3f7f8}
+*{box-sizing:border-box}body{margin:0}header{background:#12384b;color:white;padding:22px 18px}
+header h1{margin:0;font-size:1.55rem}header p{margin:5px 0 0;color:#d4e5eb}
+.headerbar{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.headerstatus{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.statuschip{display:inline-flex;align-items:center;gap:6px;border:1px solid #ffffff55;border-radius:20px;padding:6px 10px;font-size:.85rem;color:#fff;background:#ffffff12;white-space:nowrap}
+.statusdot{font-weight:800;font-size:1rem}.status-ok .statusdot{color:#8ef0b0}.status-wait .statusdot{color:#ffe08a}.status-bad .statusdot{color:#ffaaaa}
+main{max-width:900px;margin:18px auto;padding:0 14px 40px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+button,.tab{border:0;border-radius:10px;padding:10px 14px;font:inherit;cursor:pointer;background:#dce8ed;color:#173042}
+button.primary,.tab.active{background:#17627d;color:white}button.danger{background:#f8dddd;color:#8a2424}
+button.small{padding:6px 9px;font-size:.9rem}
+.panel{background:white;border:1px solid #d9e4e8;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px #18394a0a}
+h2{font-size:1.2rem;margin:0 0 12px}h3{font-size:1rem;margin:16px 0 8px}
+label{display:block;font-size:.9rem;color:#48616d;margin-bottom:5px}
+input,textarea,select{width:100%;padding:10px;border:1px solid #cbd9df;border-radius:9px;font:inherit;background:white;color:#173042}
+textarea{min-height:75px;resize:vertical}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.field{min-width:0}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.checkrow{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid #edf1f3}
+.checkrow input{width:22px;height:22px;flex:0 0 auto}.checkrow span{flex:1}
+.muted{color:#617782;font-size:.9rem}.card-identity{margin:10px 0 0;font-weight:650;color:#17627d;font-size:.98rem}.pill{display:inline-block;background:#e8f2f5;border-radius:30px;padding:4px 9px;font-size:.8rem}
+.item{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #edf1f3}
+.item input[type=text]{flex:1}.item button{flex:0 0 auto}
+.log{padding:12px 0;border-bottom:1px solid #e8eef0}
+
+.history-card{padding:10px 0 12px}
+.history-card strong{font-size:.98rem}
+.history-card strong.confirmed{color:#16804a}
+.history-card strong.unconfirmed{color:#7b8790}
+.history-summary{font-size:.88rem;color:#48616d;margin:5px 0;line-height:1.45}
+.history-route{font-size:.88rem;color:#617782;margin:2px 0 8px;line-height:1.4;overflow-wrap:anywhere}
+.history-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 14px;margin:12px 0}
+.history-detail{min-width:0;background:#f3f7f8;border-radius:9px;padding:9px 11px}
+.history-detail-label{display:block;color:#617782;font-size:.8rem;margin-bottom:3px}
+.history-detail-value{display:block;color:#173042;font-weight:600;overflow-wrap:anywhere}
+@media(max-width:600px){.history-details{grid-template-columns:1fr}}
+
+.log strong{display:block}.hidden{display:none!important}.status{font-size:.9rem;color:#3a6879}
+.editing-note{padding:9px 11px;background:#fff5d9;border:1px solid #f0dfaa;border-radius:9px;margin:0 0 12px;color:#70551b;font-size:.92rem}
+button.danger{background:#f8dddd;color:#8a2424}
+.confirm-overlay{position:fixed;inset:0;background:#102b3dcc;display:flex;align-items:center;justify-content:center;padding:18px;z-index:1000}
+.confirm-box{background:white;border-radius:14px;max-width:460px;width:100%;padding:22px;box-shadow:0 12px 40px #0004}
+.confirm-box h2{margin-bottom:10px}.confirm-box p{color:#48616d;line-height:1.5}.confirm-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+@media(max-width:600px){.grid{grid-template-columns:1fr}header{padding:18px 14px}main{padding:0 10px 30px}.panel{padding:13px}}
+ .history-checklist-summary{margin:8px 0 10px;padding:8px 10px;border-left:3px solid var(--accent,#6b8f71);font-size:.92rem;line-height:1.45}
+.history-checklist-summary .muted{display:block;font-size:.78rem;margin-bottom:3px}
+</style>
+</head>
+<body>
+<header><div class="headerbar"><div><h1>⛵ Vene-Minna 2.1 – korjaustesti 2</h1><p>Lähtötarkistus ja veneilypäiväkirja</p></div><div class="headerstatus" aria-live="polite"><span id="loginIndicator" class="statuschip status-bad"><span class="statusdot">✕</span><span>Ei kirjautunut</span></span><span id="cloudIndicator" class="statuschip status-bad"><span class="statusdot">✕</span><span>Pilvipalvelu</span></span><button id="refreshBtn" class="hidden" type="button" title="Hae uusimmat tiedot Supabasesta">↻ Päivitä tiedot</button><span id="refreshStatus" class="statuschip" role="status" aria-live="polite"></span></div></div><p id="offlineNotice" class="muted hidden" style="color:#ffe08a;margin:12px 0 0" role="status" aria-live="polite">Offline-tila: tarkistuslista ja keskeneräinen lähtötarkistus tallentuvat tähän iPhoneen. Loki ja historia ovat käytettävissä verkkoyhteydellä.</p></header>
+<main>
+<section id="authPanel" class="panel">
+<h2>Kirjautuminen</h2>
+<p class="muted">Kirjaudu Vene-Minnan omalla Supabase-tunnuksella. Tietoja ei siirretä pilveen ennen kirjautumista.</p>
+<div class="grid"><div><label for="authEmail">Sähköposti</label><input id="authEmail" type="email" autocomplete="username"></div><div><label for="authPassword">Salasana</label><input id="authPassword" type="password" autocomplete="current-password"></div></div>
+<div class="row" style="margin-top:12px"><button class="primary" id="loginBtn">Kirjaudu sisään</button><span id="cloudStatus" class="status" role="status">Ei kirjautunut</span></div>
+<div id="migrationBox" class="hidden" style="margin-top:14px"><p class="muted">Tästä selaimesta löytyi aiempia paikallisia tietoja. Voit siirtää ne pilveen, jos pilvessä ei vielä ole veneilytietoja. Ota ensin JSON-varmuuskopio Asetuksista.</p><button id="migrateBtn">Siirrä tämän selaimen tiedot pilveen</button></div>
+</section>
+<div id="appContent" class="hidden">
+<nav>
+<button class="tab active" data-tab="trip">Uusi veneilykerta</button>
+<button class="tab" data-tab="history">Historia</button>
+<button class="tab" data-tab="settings">Asetukset</button>
+
+</nav>
+
+<section id="trip">
+<div class="panel">
+<h2>1. Päivämäärä</h2>
+<div class="grid">
+<div id="tripDateField" class="field"><label for="tripDate">Veneilypäivä</label><input id="tripDate" type="date"></div>
+<div class="field"><label>Tarkistuksen tila</label><div id="progress" class="pill">0 / 37 tarkistettu</div></div>
+</div>
+<p id="cardIdentity" class="card-identity" aria-live="polite">Uusi veneilykortti – lähtöaikaa ei ole vielä vahvistettu.</p>
+<p class="muted">Tarkistus tallentuu automaattisesti tälle veneilykerralle. Voit sulkea sivun ja jatkaa myöhemmin.</p>
+</div>
+<div class="panel">
+<h2>2. Idioottilista – lähtötarkistus</h2>
+<div id="checklist"></div>
+<div class="row" style="margin-top:14px">
+<button class="primary" id="completeCheck">Tallenna lähtötarkistus iPhoneen</button>
+<button id="finalizeDeparture" class="hidden" type="button">Loppuvahvista lähtötarkistus ja avaa loki</button>
+<span id="checkStatus" class="status"></span>
+</div>
+<p id="departureConfirmation" class="editing-note hidden" role="status" aria-live="polite"></p>
+</div>
+<div class="panel" id="logPanel">
+<h2>3. Loki</h2>
+<div class="grid">
+<div class="field"><label for="distance">Matkan pituus</label><input id="distance" type="number" min="0" step="0.1" inputmode="decimal" placeholder="Esim. 25,5"></div>
+<div class="field"><label for="distanceUnit">Syöttöyksikkö</label><select id="distanceUnit"><option value="km">Kilometriä (km)</option><option value="NM">Meripeninkulmaa (NM)</option></select></div>
+<div class="field"><label for="km">Matka kilometreinä (laskettu)</label><input id="km" readonly></div>
+<div class="field"><label for="nm">Matka meripeninkulmina (laskettu)</label><input id="nm" readonly></div>
+<div class="field"><label for="start">Start – lähtöaika</label><input id="start" type="time"></div>
+<div class="field"><label for="stop">Stop – paluuaika</label><input id="stop" type="time"></div>
+<div class="field"><label for="total">Total Time – kokonaisaika (laskettu)</label><input id="total" readonly></div>
+<div class="field"><label for="moving">Moving Time – GPS:n ilmoittama aika</label><input id="moving" type="text" placeholder="Esim. 1 h 48 min"></div>
+<div class="field"><label for="motor">Motor h – moottoritunnit (vapaaehtoinen)</label><input id="motor" type="text" placeholder="Voi jättää tyhjäksi"></div>
+</div>
+<div class="field" style="margin-top:12px"><label for="route">Reitti ja kohteet</label><textarea id="route" placeholder="Esim. Sannäs – Äggskär – Sannäs"></textarea></div>
+<div id="editingNote" class="editing-note hidden">Muokkaat historiasta avattua veneilykorttia. Muuta kortin päivämäärää ja kellonaikaa alla olevista kentistä. Muutokset tallentuvat, kun painat Tallenna muutokset.</div>
+<div id="cardTimeField" class="field hidden" style="margin-top:12px">
+<label>Veneilykortin päivämäärä ja kellonaika</label>
+<div class="grid">
+<div class="field"><label for="cardDate">Päivämäärä</label><input id="cardDate" type="date"></div>
+<div class="field"><label for="cardTime">Kellonaika</label><input id="cardTime" type="time"></div>
+</div>
+<p class="muted">Voit muuttaa päivämäärää ja kellonaikaa erikseen.</p>
+</div>
+<div class="row" style="margin-top:12px"><button id="confirmCard" class="hidden" type="button">Vahvista kortti</button><span id="confirmCardStatus" class="status"></span></div>
+<div class="row" style="margin-top:14px"><button class="primary" id="saveTrip">Tallenna veneilykerta</button><button id="deleteTrip" class="danger hidden" type="button">Poista veneilykerta</button><span id="saveStatus" class="status"></span></div>
+</div>
+</section>
+
+<section id="history" class="hidden">
+<div class="panel"><h2>Veneilypäiväkirjan historia</h2><div id="historyList" class="muted">Ei vielä tallennettuja veneilykertoja.</div></div>
+</section>
+
+<section id="settings" class="hidden">
+<div class="panel">
+<h2>Vene-Minnan päälaite</h2>
+<p class="muted">Rekisteröi oma iPhone Vene-Minnan ensisijaiseksi laitteeksi. Rekisteröinti tehdään kerran tällä iPhonella, mieluiten siitä Safari- tai Koti-valikkoon lisätystä sovellusnäkymästä, jota käytät jatkossa.</p>
+<p id="primaryDeviceStatus" class="status" role="status" aria-live="polite">Päälaitteen tila tarkistetaan…</p>
+<button id="registerPrimaryDevice" class="primary" type="button">Rekisteröi tämä iPhone päälaitteeksi</button>
+</div>
+<div class="panel">
+<h2>Idioottilistan hallinta</h2>
+<p class="muted">Voit lisätä, nimetä uudelleen, poistaa ja järjestää tarkistuskohtia. Muutokset koskevat uusia ja keskeneräisiä tarkistuksia; tallennetut historiat säilyvät sellaisina kuin ne tehtiin.</p>
+<div class="row"><input id="newItem" placeholder="Uuden tarkistuskohdan nimi"><button class="primary" id="addItem">Lisää kohta</button></div>
+<div id="editItems" style="margin-top:12px"></div>
+</div>
+<div class="panel">
+<h2>Tiedot ja varmuuskopio</h2>
+<p class="muted">Tiedot synkronoidaan Supabase-pilveen kirjautuneena. Voit ottaa JSON-varmuuskopion myös omalle laitteellesi.</p>
+<div class="row"><button id="exportData">Vie varmuuskopio (JSON)</button><label class="row" style="margin:0">Tuo varmuuskopio <input id="importData" type="file" accept=".json,application/json" style="max-width:210px"></label></div>
+</div>
+<div class="panel">
+<h2>Kirjautuminen</h2>
+<p class="muted">Uloskirjautuminen on sijoitettu tänne, jotta sitä ei paineta vahingossa käytön yhteydessä.</p>
+<button id="logoutBtn" class="danger hidden" type="button">Kirjaudu ulos</button>
+</div>
+</section>
+</div></main>
+<script>
+const DEFAULT_ITEMS = ["Sää","Bensa","Turvaliivi","dok","Turvakytkin","avaimet","Vinssiveivi","Ensiapu","Öljytaso","Potkuri","Akkulataus","Narut 4 kpl","Ankkuri","Palosammutin","kulkuvalot","Mela","GPS","Kompassi","Karttaplotteri","Pad","Puhelin 2 kpl","Radio","Paristot","otsalampu, akku","Kamera","Akkupankki, johto","Kiikarit","Vesi","Ruoka","Vaatteet","Silmälasit","Aurinkolasit","Äyskäri","Kondensi vesi","Istuin","Ramppi valaistus","UV rasva"];
+const KEY="veneMinna10";
+const SUPABASE_URL="https://beqkzzpmhqihtikjqeqh.supabase.co";
+const SUPABASE_KEY="sb_publishable_hILWDK54O1fBYN7UnaCong_A2xb86oa";
+const AUTH_KEY="veneMinnaAuth10";
+const DEVICE_KEY="veneMinnaDeviceId10";
+let session=null, cloudReady=false, offlineMode=false, syncTimer=null, syncing=false, syncPending=false, revision=0, pendingLocalMigration=null;
+function getDeviceId(){
+ let id=localStorage.getItem(DEVICE_KEY);
+ if(!id){id=crypto.randomUUID();localStorage.setItem(DEVICE_KEY,id)}
+ return id;
+}
+function isIPhone(){return /iPhone|iPod/i.test(navigator.userAgent||"")}
+function updatePrimaryDeviceSettings(){
+ const status=el("primaryDeviceStatus"), button=el("registerPrimaryDevice");
+ if(!status||!button)return;
+ const registered=data.primaryDeviceId||"";
+ const thisDevice=getDeviceId();
+ if(registered===thisDevice){
+  status.textContent="Tämä iPhone on rekisteröity Vene-Minnan päälaitteeksi.";
+  button.classList.add("hidden");
+ }else if(registered){
+  status.textContent="Päälaite on jo rekisteröity toiselle laitteelle. Tätä laitetta ei voi rekisteröidä päälaiteksi automaattisesti.";
+  button.classList.add("hidden");
+ }else if(!isIPhone()){
+  status.textContent="Päälaitetta ei ole vielä rekisteröity. Avaa Vene-Minna omalla iPhonellasi rekisteröintiä varten.";
+  button.classList.add("hidden");
+ }else{
+  status.textContent="Päälaitetta ei ole vielä rekisteröity. Tämä iPhone voidaan rekisteröidä päälaiteksi.";
+  button.classList.remove("hidden");
+  button.disabled=!cloudReady;
+ }
+}
+async function registerPrimaryDevice(){
+ const status=el("primaryDeviceStatus"), button=el("registerPrimaryDevice");
+ if(!isIPhone()){status.textContent="Rekisteröinti sallitaan vain iPhonella.";return}
+ if(!session||!cloudReady){status.textContent="Kirjaudu ensin sisään ja varmista verkkoyhteys.";return}
+ if(button.disabled)return;
+ button.disabled=true;
+ status.textContent="Rekisteröidään iPhonea päälaitteeksi…";
+ try{
+  if(syncPending)await flushSync();
+  if(syncPending)throw Error("Aiemmat muutokset eivät vielä tallentuneet pilveen. Yritä hetken kuluttua uudelleen.");
+  const remote=await fetchCloud();
+  const thisDevice=getDeviceId();
+  if(remote.primaryDeviceId&&remote.primaryDeviceId!==thisDevice){
+   data={...freshData(),...remote};
+   draft=data.draft||freshDraft();
+   localStorage.setItem(KEY,JSON.stringify(data));
+   status.textContent="Päälaite on jo rekisteröity toiselle laitteelle. Rekisteröintiä ei tehty.";
+   return;
+  }
+  remote.primaryDeviceId=thisDevice;
+  await putCloud(remote);
+  data={...freshData(),...remote};
+  draft=data.draft||freshDraft();
+  localStorage.setItem(KEY,JSON.stringify(data));
+  loadDraft();renderChecklist();renderHistory();renderSettings();
+  cloudMessage("iPhone rekisteröity päälaitteeksi ✓");
+ }catch(e){
+  status.textContent="Rekisteröinti epäonnistui: "+e.message;
+ }finally{
+  button.disabled=false;
+  updatePrimaryDeviceSettings();
+ }
+}
+function freshData(){return {items:[...DEFAULT_ITEMS],trips:[],draft:null}}
+function freshDraft(){return {date:new Date().toLocaleDateString('sv-SE'),checkCompletedAt:null,checks:{},checkComplete:false,log:{}}}
+function setIndicator(id,ok,label,waiting=false){const box=el(id);box.classList.remove('status-ok','status-wait','status-bad');box.classList.add(waiting?'status-wait':ok?'status-ok':'status-bad');box.innerHTML=`<span class="statusdot">${waiting?'…':ok?'✓':'✕'}</span><span>${label}</span>`}
+function cloudMessage(t){el('cloudStatus').textContent=t;const waiting=/Haetaan|Kirjaudutaan|Tallennetaan|Siirretään/.test(t);const bad=/Virhe|epäonnistui|vanhentui|Ei kirjautunut|Yhteysvirhe/.test(t);setIndicator('cloudIndicator',!bad&&cloudReady,waiting?'Pilvi yhdistää':bad?'Pilviyhteys virhe':'Pilvipalvelu',waiting);setIndicator('loginIndicator',!!session&&cloudReady,session&&cloudReady?'Kirjautunut':'Ei kirjautunut');}
+function localHasContent(x){if(!x||typeof x!=='object')return false;const hasPrimaryDevice=!!x.primaryDeviceId;const hasTrips=Array.isArray(x.trips)&&x.trips.length>0;const hasDraft=!!(x.draft&&(Object.values(x.draft.checks||{}).some(Boolean)||Object.values(x.draft.log||{}).some(v=>v!==''&&v!=null)||x.draft.checkComplete));const hasCustomItems=Array.isArray(x.items)&&x.items.length>0&&JSON.stringify(x.items)!==JSON.stringify(DEFAULT_ITEMS);return hasPrimaryDevice||hasTrips||hasDraft||hasCustomItems}
+function getLocal(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch{return null}}
+function getAuth(){try{return JSON.parse(localStorage.getItem(AUTH_KEY)||'null')}catch{return null}}
+function saveAuth(){if(session)localStorage.setItem(AUTH_KEY,JSON.stringify(session));else localStorage.removeItem(AUTH_KEY)}
+async function api(path,options={}){
+ const headers={'apikey':SUPABASE_KEY,...(options.body?{'Content-Type':'application/json'}:{}),...(session?.access_token?{'Authorization':'Bearer '+session.access_token}:{}) ,...(options.headers||{})};
+ let r=await fetch(SUPABASE_URL+path,{...options,headers});
+ if(!r.ok){let msg=await r.text();throw Error('HTTP '+r.status+': '+msg.slice(0,200))}
+ if(r.status===204)return null;let t=await r.text();return t?JSON.parse(t):null;
+}
+async function ensureToken(){
+ if(!session)throw Error('Kirjaudu sisään');
+ if(Date.now() < (session.expires_at||0)*1000-60000)return;
+ let r=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{'apikey':SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:session.refresh_token})});
+ if(!r.ok){session=null;saveAuth();cloudReady=false;setLoginUI();throw Error('Kirjautuminen vanhentui. Kirjaudu uudelleen.')}
+ let x=await r.json();session={access_token:x.access_token,refresh_token:x.refresh_token,expires_at:Math.floor(Date.now()/1000)+x.expires_in};saveAuth();
+}
+function setLoginUI(){
+ const signedIn=!!session;
+ const connected=signedIn&&cloudReady;
+ el('appContent').classList.toggle('hidden',!cloudReady&&!offlineMode);
+ // Offline iPhone use relies on the saved local session and previously cached app data.
+ el('authPanel').classList.toggle('hidden',connected||offlineMode);
+ el('authPanel').setAttribute('aria-hidden',connected?'true':'false');
+ el('logoutBtn').classList.toggle('hidden',!signedIn||offlineMode);
+ el('refreshBtn').classList.toggle('hidden',!connected);
+ el('loginBtn').classList.toggle('hidden',signedIn);
+ el('authEmail').disabled=signedIn;el('authPassword').disabled=signedIn;
+ setIndicator('loginIndicator',connected,connected?'Kirjautuminen kunnossa':'Ei kirjautunut');
+ setIndicator('cloudIndicator',cloudReady,cloudReady?'Pilvipalvelu toimii':offlineMode?'Offline – paikallinen tallennus':'Pilvipalvelu ei yhteydessä');
+ applyOfflineUi();
+}
+function isPrimaryDevice(){return !!(data.primaryDeviceId && data.primaryDeviceId===getDeviceId() && isIPhone());}
+function activeLocalTrip(){
+ const id=draft.activeTripId||draft.editId;
+ return (data.trips||[]).find(t=>t.id===id && t.departureFinalized!==true) || null;
+}
+function applyOfflineUi(){
+ const notice=el("offlineNotice"); if(notice)notice.classList.toggle("hidden",!offlineMode);
+ const localTrip=activeLocalTrip();
+ const checklistOnly=!!localTrip || (!!draft.checkComplete && !draft.editId);
+ const log=el("logPanel"); if(log)log.classList.toggle("hidden",offlineMode || checklistOnly || !draft.editId);
+ document.querySelectorAll('.tab').forEach(tab=>{if(tab.dataset.tab==="history"||tab.dataset.tab==="settings")tab.classList.toggle("hidden",offlineMode);});
+ if(offlineMode){const status=el("refreshStatus");if(status)status.textContent="Offline-tila: lähtötarkistus tallentuu paikallisesti iPhoneen.";}
+ const canUseChecklist=isPrimaryDevice() || offlineMode;
+ el("checklist").classList.toggle("hidden",!canUseChecklist);
+ el("completeCheck").classList.toggle("hidden",!canUseChecklist || !!draft.activeTripId || !!draft.editId);
+ el("finalizeDeparture").classList.toggle("hidden",!canUseChecklist || !localTrip || !navigator.onLine || !session);
+ if(!canUseChecklist && !draft.editId)el("checkStatus").textContent="Lähtötarkistuslista on käytettävissä vain rekisteröidyllä iPhonella.";
+}
+async function fetchCloud(){await ensureToken();const x=await api('/rest/v1/vene_minna_data?id=eq.1&select=data');return x?.[0]?.data||{}}
+function cloudSnapshot(snapshot){
+ const copy=JSON.parse(JSON.stringify(snapshot||{}));
+ copy.trips=(copy.trips||[]).filter(t=>t.departureFinalized===true || t.departureFinalized===undefined);
+ delete copy.draft;
+ return copy;
+}
+async function putCloud(snapshot){await ensureToken();const safe=cloudSnapshot(snapshot);await api('/rest/v1/vene_minna_data?id=eq.1',{method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify({data:safe,updated_at:new Date().toISOString()})})}
+function queueSync(){if(!cloudReady||offlineMode)return;revision++;syncPending=true;clearTimeout(syncTimer);cloudMessage('Tallennetaan…');syncTimer=setTimeout(flushSync,650)}
+async function flushSync(){if(syncing||!syncPending||!cloudReady)return;syncing=true;syncPending=false;let n=revision;let snapshot=JSON.parse(JSON.stringify(data));try{await putCloud(snapshot);if(n===revision)cloudMessage('Tallennettu pilveen ✓');else syncPending=true}catch(e){syncPending=true;cloudMessage('Tallennus epäonnistui: '+e.message+' — kokeile uudelleen');}finally{syncing=false;if(syncPending&&cloudReady)syncTimer=setTimeout(flushSync,5000)}}
+async function loadCloud(){cloudMessage('Haetaan pilvitietoja…');const remote=await fetchCloud();const local=getLocal();const remoteHasContent=localHasContent(remote);
+ pendingLocalMigration=(!remoteHasContent&&localHasContent(local))?local:null;const localPending=(local?.trips||[]).filter(t=>t.departureFinalized===false);data=remoteHasContent?{...freshData(),...remote,items:Array.isArray(remote.items)&&remote.items.length?remote.items:[...DEFAULT_ITEMS],trips:[...(Array.isArray(remote.trips)?remote.trips:[]),...localPending.filter(t=>!(remote.trips||[]).some(r=>r.id===t.id))]}:freshData();if(!remoteHasContent&&localPending.length)data.trips=localPending;draft=local?.draft?.activeTripId?local.draft:(data.draft||freshDraft());if(!pendingLocalMigration)localStorage.setItem(KEY,JSON.stringify(data));cloudReady=true;setLoginUI();loadDraft();renderChecklist();renderHistory();renderSettings();
+ el('migrationBox').classList.toggle('hidden',!pendingLocalMigration);
+ cloudMessage(remoteHasContent?'Pilvitiedot ladattu ✓':'Pilvi valmis — ei vielä veneilytietoja');setLoginUI();
+}
+el('loginBtn').onclick=async()=>{let email=el('authEmail').value.trim(),password=el('authPassword').value;if(!email||!password){cloudMessage('Anna sähköposti ja salasana');return}el('loginBtn').disabled=true;cloudMessage('Kirjaudutaan…');try{let r=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'apikey':SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password})});if(!r.ok)throw Error('Tarkista sähköposti ja salasana');let x=await r.json();session={access_token:x.access_token,refresh_token:x.refresh_token,expires_at:Math.floor(Date.now()/1000)+x.expires_in};saveAuth();el('authPassword').value='';await loadCloud()}catch(e){cloudMessage('Virhe: '+e.message)}finally{el('loginBtn').disabled=false}};
+el('logoutBtn').onclick=async()=>{if(!confirm('Haluatko varmasti kirjautua ulos Vene-Minnasta?'))return;if(syncPending)await flushSync();if(syncPending&&!confirm('Pilvitallennus ei onnistunut. Kirjaudutaanko silti ulos? Tallentamattomat muutokset voivat jäädä siirtymättä pilveen.'))return;session=null;saveAuth();cloudReady=false;data=freshData();draft=freshDraft();setLoginUI();el('migrationBox').classList.add('hidden');cloudMessage('Kirjauduttu ulos')};
+el('migrateBtn').onclick=async()=>{if(!confirm('Siirretäänkö tämän selaimen aiemmat tiedot pilveen?'))return;const local=pendingLocalMigration;if(!localHasContent(local))return;try{cloudMessage('Siirretään tietoja…');await putCloud(local);data=local;draft=data.draft||freshDraft();cloudReady=true;loadDraft();renderChecklist();renderHistory();renderSettings();el('migrationBox').classList.add('hidden');pendingLocalMigration=null;localStorage.setItem(KEY,JSON.stringify(data));cloudMessage('Vanhat tiedot siirretty pilveen ✓')}catch(e){cloudMessage('Siirto epäonnistui: '+e.message)}};
+function activateOfflineMode(){
+ const local=getLocal();
+ if(!isIPhone()||!local){
+  offlineMode=false;cloudReady=false;setLoginUI();
+  cloudMessage("Verkkoyhteyttä ei ole. Avaa sovellus verkossa vähintään kerran tällä iPhonella ennen offline-käyttöä.");
+  return;
+ }
+ data={...freshData(),...local,items:Array.isArray(local.items)&&local.items.length?local.items:[...DEFAULT_ITEMS],trips:Array.isArray(local.trips)?local.trips:[]};
+ draft=data.draft||freshDraft();
+ offlineMode=true;cloudReady=false;
+ loadDraft();renderChecklist();renderHistory();renderSettings();
+ setLoginUI();
+ cloudMessage("Offline-tila: tarkistuslista ja lähtötarkistus tallentuvat tähän iPhoneen.");
+}
+async function reconnectOfflineData(){
+ if(!offlineMode||!navigator.onLine||!session)return;
+ try{
+  cloudMessage("Verkko palautui — synkronoidaan lähtötarkistus…");
+  const remote=await fetchCloud();
+  const local=JSON.parse(JSON.stringify(data));
+  const remoteTrips=Array.isArray(remote.trips)?remote.trips:[];
+  const known=new Set(remoteTrips.map(t=>t.id));
+  const mergedTrips=[...remoteTrips,...(local.trips||[]).filter(t=>!known.has(t.id))];
+  const merged={...remote,items:Array.isArray(remote.items)&&remote.items.length?remote.items:[...(local.items||DEFAULT_ITEMS)],trips:mergedTrips,draft:local.draft||freshDraft()};
+  if(!merged.primaryDeviceId&&local.primaryDeviceId)merged.primaryDeviceId=local.primaryDeviceId;
+  await putCloud(merged);
+  data={...freshData(),...merged};draft=data.draft||freshDraft();
+  localStorage.setItem(KEY,JSON.stringify(data));
+  offlineMode=false;cloudReady=true;
+  loadDraft();renderChecklist();renderHistory();renderSettings();setLoginUI();applyOfflineUi();
+  cloudMessage("Verkkoyhteys palautui. Tarkistuslista odottaa lopullista online-vahvistusta.");
+ }catch(e){
+  cloudMessage("Verkko palautui, mutta synkronointi ei onnistunut: "+e.message);
+ }
+}
+async function startAuth(){
+ session=getAuth();setLoginUI();
+ if(session){
+  if(!navigator.onLine){activateOfflineMode();return}
+  cloudMessage('Haetaan pilvitietoja…');
+  try{await loadCloud()}
+  catch(e){activateOfflineMode();if(!offlineMode)cloudMessage('Yhteysvirhe: '+e.message+' — kirjaudu uudelleen tarvittaessa')}
+ }
+}
+
+async function refreshCloudData(){
+ const btn=el("refreshBtn"), status=el("refreshStatus");
+ if(!session||!cloudReady){status.textContent="Kirjaudu ensin sisään.";return}
+ if(btn.disabled)return;
+ btn.disabled=true;status.textContent="Päivitetään…";
+ try{
+  // Varmista ensin, että tämän selaimen automaattitallennus on valmis.
+  while(syncing)await new Promise(resolve=>setTimeout(resolve,100));
+  if(syncPending)await flushSync();
+  while(syncing)await new Promise(resolve=>setTimeout(resolve,100));
+  if(syncPending)throw Error("Tämän selaimen muutoksia ei saatu tallennettua. Päivitys keskeytettiin.");
+  const remote=await fetchCloud();
+  if(!localHasContent(remote)&&localHasContent(data))throw Error("Pilvitietokanta näyttää tyhjältä. Paikallisia tietoja ei korvattu.");
+  data={...freshData(),...remote,items:Array.isArray(remote.items)&&remote.items.length?remote.items:[...DEFAULT_ITEMS],trips:Array.isArray(remote.trips)?remote.trips:[]};
+  draft=data.draft||freshDraft();
+  localStorage.setItem(KEY,JSON.stringify(data));
+  loadDraft();renderChecklist();renderHistory();renderSettings();
+  status.textContent="Uusimmat pilvitiedot haettu ✓";
+  cloudMessage("Pilvitiedot päivitetty ✓");
+ }catch(e){status.textContent="Päivitys epäonnistui: "+e.message;cloudMessage("Päivitys epäonnistui: "+e.message)}
+ finally{btn.disabled=false}
+}
+el("refreshBtn").onclick=refreshCloudData;
+window.addEventListener("online",()=>{if(offlineMode)reconnectOfflineData()});
+window.addEventListener("offline",()=>{
+ if(isIPhone()&&getLocal()){
+  offlineMode=true;cloudReady=false;setLoginUI();
+  cloudMessage("Verkkoyhteys katkesi. Tarkistuslista jatkaa paikallisesti.");
+  switchTab("trip");
+ }
+});
+
+let data=freshData();
+let draft=freshDraft();
+function persist(){
+ data.draft=draft;
+ // Kun historiakorttia muokataan, päivitä itse historiatietue heti jokaisesta muutoksesta.
+ if(draft.editId){
+  const idx=data.trips.findIndex(t=>t.id===draft.editId);
+  if(idx>=0){
+   const old=data.trips[idx], l=draft.log||{};
+   const raw=Number(l.distance)||0, unit=l.unit||"km";
+   const km=raw?(unit==="km"?raw:raw*1.852):null;
+   const nm=raw?(unit==="NM"?raw:raw/1.852):null;
+   data.trips[idx]={...old,...l,date:draft.date||old.date,checks:{...draft.checks},checkComplete:!!draft.checkComplete,checkCompletedAt:draft.checkCompletedAt||old.checkCompletedAt||null,confirmed:!!draft.confirmed,confirmedAt:draft.confirmed?(draft.confirmedAt||old.confirmedAt||new Date().toISOString()):null,itemSnapshot:old.itemSnapshot||draft.itemSnapshot||[...data.items],km,nm,total:el("total")?el("total").value:(l.total||"")};
+  }
+ }
+ localStorage.setItem(KEY,JSON.stringify(data));
+ if(!activeLocalTrip() && !offlineMode) queueSync();
+}
+function el(id){return document.getElementById(id)}
+function localDateTimeParts(value){
+ const d=value?new Date(value):new Date();
+ const pad=n=>String(n).padStart(2,"0");
+ return {date:`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,time:`${pad(d.getHours())}:${pad(d.getMinutes())}`};
+}
+function fromLocalDateAndTime(date,time){
+ if(!date||!time)return null;
+ const d=new Date(`${date}T${time}`);
+ return Number.isNaN(d.getTime())?null:d.toISOString();
+}
+function updateCardIdentity(){
+ const trip=draft.editId?data.trips.find(t=>t.id===draft.editId):null;
+ const stamp=trip?.checkCompletedAt||draft.checkCompletedAt||null;
+ if(stamp){
+  const dt=new Date(stamp);
+  const date=dt.toLocaleDateString("fi-FI",{day:"2-digit",month:"2-digit",year:"numeric"});
+  const time=dt.toLocaleTimeString("fi-FI",{hour:"2-digit",minute:"2-digit"});
+  el("cardIdentity").textContent=`Veneilykortti: ${date} klo ${time}`;
+ } else {
+  const date=draft.date?new Date(draft.date+"T00:00:00").toLocaleDateString("fi-FI",{day:"2-digit",month:"2-digit",year:"numeric"}):"";
+  el("cardIdentity").textContent=draft.editId?`Veneilykortti: ${date} – lähtöaika puuttuu`:"Uusi veneilykortti – lähtöaikaa ei ole vielä vahvistettu.";
+ }
+} 
+function switchTab(name){
+ if(offlineMode&&name!=="trip"){cloudMessage("Historia ja asetukset vaativat verkkoyhteyden.");return}
+ document.querySelectorAll("main section").forEach(s=>s.classList.toggle("hidden",s.id!==name));
+ document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));
+ if(name==="history")renderHistory();if(name==="settings")renderSettings()
+}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{
+ if(b.dataset.tab==="trip"){
+  loadDraft();
+  renderChecklist();
+  switchTab("trip");
+ } else switchTab(b.dataset.tab);
+});
+function renderChecklist(){el("checklist").innerHTML="";data.items.forEach((name,i)=>{let row=document.createElement("label");row.className="checkrow";let cb=document.createElement("input");cb.type="checkbox";cb.checked=!!draft.checks[name];const pendingTrip=activeLocalTrip();const editedTrip=draft.editId?data.trips.find(t=>t.id===draft.editId):null;
+ cb.disabled=!isPrimaryDevice() || !!(editedTrip && editedTrip.departureFinalized===true);
+ cb.onchange=()=>{draft.checks[name]=cb.checked;const localTrip=activeLocalTrip();if(localTrip){localTrip.checks={...draft.checks};localTrip.checkComplete=true;localStorage.setItem(KEY,JSON.stringify(data));}else persist();updateProgress()};let span=document.createElement("span");span.textContent=name;row.append(cb,span);el("checklist").append(row)});updateProgress()}
+function updateProgress(){let done=data.items.filter(x=>draft.checks[x]).length;el("progress").textContent=`${done} / ${data.items.length} tarkistettu`;el("checkStatus").textContent=draft.checkComplete?"Lähtötarkistus merkitty valmiiksi.":""}
+function calcDistance(){let n=Number(el("distance").value)||0;let km=el("distanceUnit").value==="km"?n:n*1.852;let nm=el("distanceUnit").value==="NM"?n:n/1.852;el("km").value=n?(km.toFixed(2)+" km"):"";el("nm").value=n?(nm.toFixed(2)+" NM"):"";saveDraftLog()}
+function calcTime(){let a=el("start").value,b=el("stop").value;if(a&&b){let [ah,am]=a.split(":").map(Number),[bh,bm]=b.split(":").map(Number);let mins=bh*60+bm-(ah*60+am);if(mins<0)mins+=1440;el("total").value=`${Math.floor(mins/60)} h ${mins%60} min`}else el("total").value="";saveDraftLog()}
+function saveDraftLog(){draft.log={distance:el("distance").value,unit:el("distanceUnit").value,start:el("start").value,stop:el("stop").value,moving:el("moving").value,motor:el("motor").value,route:el("route").value};persist()}
+function loadDraft(){if(el("departureConfirmation")){el("departureConfirmation").classList.add("hidden");el("departureConfirmation").textContent="";}el("tripDate").value=draft.date||new Date().toISOString().slice(0,10);updateCardIdentity();let l=draft.log||{};el("distance").value=l.distance||"";el("distanceUnit").value=l.unit||"km";el("start").value=l.start||"";el("stop").value=l.stop||"";el("moving").value=l.moving||"";el("motor").value=l.motor||"";el("route").value=l.route||"";el("editingNote").classList.toggle("hidden",!draft.editId);el("tripDateField").classList.toggle("hidden",!!draft.editId);el("cardTimeField").classList.toggle("hidden",!draft.editId);const cardParts=draft.editId?localDateTimeParts(draft.checkCompletedAt):{date:"",time:""};el("cardDate").value=cardParts.date;el("cardTime").value=cardParts.time;el("deleteTrip").classList.toggle("hidden",!draft.editId || !!activeLocalTrip());el("completeCheck").classList.toggle("hidden",!!draft.editId || !!draft.activeTripId || !isPrimaryDevice());el("finalizeDeparture").classList.toggle("hidden",!activeLocalTrip() || !navigator.onLine || !session);el("confirmCard").classList.toggle("hidden",!draft.editId || !!activeLocalTrip() || !cloudReady);el("confirmCard").textContent=draft.confirmed?"Poista vahvistus":"Vahvista kortti";el("confirmCardStatus").textContent=draft.editId?(draft.confirmed?"Kortti on vahvistettu.":"Korttia ei ole vielä vahvistettu."):"";el("saveTrip").textContent=draft.editId?"Tallenna muutokset":"Tallenna veneilykerta";el("saveTrip").classList.toggle("hidden",!!activeLocalTrip());calcDistance();calcTime();applyOfflineUi()}
+el("tripDate").onchange=()=>{draft.date=el("tripDate").value;persist();updateCardIdentity()};
+function updateEditedCardDateTime(){
+ const value=fromLocalDateAndTime(el("cardDate").value,el("cardTime").value);
+ if(!value)return;
+ draft.checkCompletedAt=value;
+ draft.date=el("cardDate").value;
+ el("tripDate").value=draft.date;
+ persist();updateCardIdentity()
+}
+el("cardDate").onchange=updateEditedCardDateTime;
+el("cardTime").onchange=updateEditedCardDateTime;
+["distance","distanceUnit"].forEach(id=>el(id).addEventListener("input",calcDistance));
+["start","stop"].forEach(id=>el(id).addEventListener("input",calcTime));
+["moving","motor","route"].forEach(id=>el(id).addEventListener("input",saveDraftLog));
+el("completeCheck").onclick=()=>{
+ if(!isPrimaryDevice() || draft.editId || draft.activeTripId)return;
+ const completedAt=new Date().toISOString();
+ const trip={id:crypto.randomUUID(),date:draft.date||new Date().toLocaleDateString('sv-SE'),checkCompletedAt:completedAt,departureFinalized:false,confirmed:false,confirmedAt:null,checks:{...draft.checks},checkComplete:true,itemSnapshot:[...data.items],log:{},distance:"",unit:"km",start:"",stop:"",moving:"",motor:"",route:"",km:null,nm:null,total:""};
+ data.trips.unshift(trip);
+ draft={...freshDraft(),date:trip.date,checks:{...trip.checks},checkComplete:true,checkCompletedAt:completedAt,activeTripId:trip.id,itemSnapshot:[...trip.itemSnapshot],log:{}};
+ data.draft=draft;localStorage.setItem(KEY,JSON.stringify(data));
+ loadDraft();renderChecklist();renderHistory();applyOfflineUi();
+ el("departureConfirmation").textContent="Lähtötarkistus tallennettu tähän iPhoneen. Kun verkkoyhteys on käytettävissä, vahvista lähtötarkistus synkronointia varten.";
+ el("departureConfirmation").classList.remove("hidden");el("checkStatus").textContent="Lähtötarkistus tallennettu paikallisesti.";
+};
+el("finalizeDeparture").onclick=async()=>{
+ const trip=activeLocalTrip();if(!trip)return;
+ if(!navigator.onLine || !session || !cloudReady){el("checkStatus").textContent="Kirjaudu sisään ja muodosta verkkoyhteys ennen vahvistusta.";return}
+ const accepted=window.confirm("Vahvistetaanko lähtötarkistus ja lukitaan tarkistuslista?\\n\\nKyllä: lista lukitaan ja kortti siirtyy pilveen. Loki avautuu tämän jälkeen.\\nEi: palaa tarkistuslistaan ja jatka muokkaamista.");
+ if(!accepted){el("checkStatus").textContent="Lähtötarkistusta ei vielä loppuvahvistettu. Voit jatkaa listan muokkaamista.";return}
+ const btn=el("finalizeDeparture");btn.disabled=true;
+ try{trip.departureFinalized=true;trip.departureFinalizedAt=new Date().toISOString();await putCloud(data);
+ draft=freshDraft();data.draft=draft;localStorage.setItem(KEY,JSON.stringify(data));
+ loadDraft();renderHistory();renderChecklist();applyOfflineUi();el("checkStatus").textContent="Lähtötarkistus vahvistettu ja kortti synkronoitu pilveen ✓";
+ }catch(e){trip.departureFinalized=false;el("checkStatus").textContent="Synkronointi epäonnistui: "+e.message;}
+ finally{btn.disabled=false}
+};
+el("saveTrip").onclick=()=>{
+ if(activeLocalTrip()){el("saveStatus").textContent="Loppuvahvista lähtötarkistus ensin. Loki avautuu vasta sen jälkeen.";return}
+ if(!draft.editId){el("saveStatus").textContent="Avaa ensin historiasta synkronoitu kortti muokattavaksi.";return}
+ const wasEditing=!!draft.editId;
+ const old=draft.editId?data.trips.find(t=>t.id===draft.editId):null;
+ const log={...(old||{}),...(draft.log||{}),date:draft.date,checkCompletedAt:draft.checkCompletedAt||old?.checkCompletedAt||null,confirmed:draft.editId?!!draft.confirmed:false,confirmedAt:draft.editId&&draft.confirmed?(draft.confirmedAt||old?.confirmedAt||new Date().toISOString()):null,checks:{...draft.checks},checkComplete:draft.checkComplete,km:el("distance").value?(el("distanceUnit").value==="km"?Number(el("distance").value):Number(el("distance").value)*1.852):null,nm:el("distance").value?(el("distanceUnit").value==="NM"?Number(el("distance").value):Number(el("distance").value)/1.852):null,total:el("total").value};
+ log.id=draft.editId||crypto.randomUUID();log.itemSnapshot=old?.itemSnapshot||draft.itemSnapshot||[...data.items];
+ const existing=data.trips.findIndex(t=>t.id===log.id);if(existing>=0)data.trips[existing]=log;else data.trips.unshift(log);
+ draft=freshDraft();persist();loadDraft();renderChecklist();renderHistory();
+ el("saveStatus").textContent=wasEditing?"Muutokset tallennettu historiaan.":"Veneilykerran lokitiedot tallennettu historiaan.";
+ switchTab("history");
+};
+el("confirmCard").onclick=()=>{
+ if(!draft.editId)return;
+ draft.confirmed=!draft.confirmed;
+ draft.confirmedAt=draft.confirmed?new Date().toISOString():null;
+ persist();
+ el("confirmCard").textContent=draft.confirmed?"Poista vahvistus":"Vahvista kortti";
+ el("confirmCardStatus").textContent=draft.confirmed?"Kortti on vahvistettu.":"Vahvistus poistettu.";
+ renderHistory();
+};
+el("deleteTrip").onclick=()=>{if(!draft.editId)return;const trip=data.trips.find(t=>t.id===draft.editId);const label=trip?`${trip.date}${trip.start?" klo "+trip.start:""} – ${trip.route||"Reittiä ei kirjattu"}`:"tämä veneilykerta";if(!confirm(`Oletko varma, että haluat poistaa veneilykerran?\n\n${label}\n\nPoistamista ei voi perua.`))return;data.trips=data.trips.filter(t=>t.id!==draft.editId);draft=freshDraft();persist();loadDraft();renderChecklist();renderHistory();el("saveStatus").textContent="Veneilykerta poistettu.";switchTab("history")};
+function renderHistory(){
+ let box=el("historyList");
+ if(!data.trips.length){box.textContent="Ei vielä tallennettuja veneilykertoja.";return}
+ box.innerHTML="";
+ [...data.trips].sort((a,b)=>{
+  const ta=Date.parse(a.checkCompletedAt||a.date||"")||0;
+  const tb=Date.parse(b.checkCompletedAt||b.date||"")||0;
+  return tb-ta;
+ }).forEach(t=>{
+  let d=document.createElement("div");d.className="log history-card";
+  let title=document.createElement("strong");
+  const completedTime=t.checkCompletedAt?new Date(t.checkCompletedAt).toLocaleTimeString("fi-FI",{hour:"2-digit",minute:"2-digit"}):"tarkistusaika puuttuu";
+  const departureReady=t.departureFinalized===true || t.departureFinalized===undefined;
+   title.textContent="Veneilykortti: "+t.date+(t.checkCompletedAt?" klo "+completedTime:" – "+completedTime)+(t.confirmed?" ✓":"");
+   title.classList.add(t.confirmed?"confirmed":"unconfirmed");
+   title.title=t.confirmed?"Veneilykortti lopullisesti vahvistettu":departureReady?"Lähtötarkistus vahvistettu – loki täydennettävissä":"Lähtötarkistus odottaa loppuvahvistusta";
+
+  const distanceParts=[];
+  if(t.km!=null&&Number.isFinite(Number(t.km)))distanceParts.push(Number(t.km).toFixed(1)+" km");
+  if(t.nm!=null&&Number.isFinite(Number(t.nm)))distanceParts.push(Number(t.nm).toFixed(1)+" NM");
+  if(!distanceParts.length&&t.distance!==undefined&&t.distance!==""&&Number.isFinite(Number(t.distance)))distanceParts.push(Number(t.distance).toFixed(1)+" "+(t.unit||"km"));
+  const summary=document.createElement("div");summary.className="history-summary";
+  const values=[
+   "Matka: "+(distanceParts.length?distanceParts.join(" / "):"–"),
+   "Kokonaisaika: "+(t.total||"–"),
+   "Moottoritunnit: "+(t.motor||"–")
+  ];
+  summary.textContent=values.join("  ·  ");
+
+  const route=document.createElement("div");route.className="history-route";
+  route.textContent="Reitti: "+(t.route||"Ei kirjattu");
+
+  const checkedNames=(t.itemSnapshot||data.items||[]).filter(name=>!!(t.checks||{})[name]);
+  const checklistSummary=document.createElement("div");
+  checklistSummary.className="history-checklist-summary";
+  if(checkedNames.length){
+   const label=document.createElement("span");label.className="muted";label.textContent="Lähtötarkistuksessa merkityt:";
+   const names=document.createElement("div");names.textContent=checkedNames.join(" · ");
+   checklistSummary.append(label,names);
+  }else{
+   checklistSummary.textContent="Lähtötarkistuksen merkintöjä ei ole.";
+  }
+
+  let b=document.createElement("button");b.className="small";b.textContent="Muokkaa";
+  b.onclick=()=>{
+   draft={date:t.date,checkCompletedAt:t.checkCompletedAt||null,confirmed:!!t.confirmed,confirmedAt:t.confirmedAt||null,checks:{...t.checks},checkComplete:t.checkComplete,itemSnapshot:t.itemSnapshot||[...data.items],log:{...t},editId:t.id,activeTripId:t.departureFinalized===true?null:t.id};
+   persist();loadDraft();renderChecklist();switchTab("trip")
+  };
+  d.append(title,summary,route,checklistSummary,b);box.append(d)
+ })
+}
+function renderSettings(){updatePrimaryDeviceSettings();let box=el("editItems");box.innerHTML="";data.items.forEach((name,i)=>{let row=document.createElement("div");row.className="item";let inp=document.createElement("input");inp.type="text";inp.value=name;inp.onchange=()=>{let old=data.items[i];data.items[i]=inp.value.trim()||old;if(draft.checks[old]!==undefined){draft.checks[inp.value]=draft.checks[old];delete draft.checks[old]}persist();renderChecklist()};let up=document.createElement("button");up.className="small";up.textContent="↑";up.disabled=i===0;up.onclick=()=>move(i,-1);let down=document.createElement("button");down.className="small";down.textContent="↓";down.disabled=i===data.items.length-1;down.onclick=()=>move(i,1);let del=document.createElement("button");del.className="small danger";del.textContent="Poista";del.onclick=()=>{if(confirm("Poistetaanko tarkistuskohta?")){data.items.splice(i,1);persist();renderSettings();renderChecklist()}};row.append(inp,up,down,del);box.append(row)})}
+function move(i,dir){let j=i+dir;[data.items[i],data.items[j]]=[data.items[j],data.items[i]];persist();renderSettings();renderChecklist()}
+el("registerPrimaryDevice").onclick=registerPrimaryDevice;
+el("addItem").onclick=()=>{let v=el("newItem").value.trim();if(v&&!data.items.includes(v)){data.items.push(v);el("newItem").value="";persist();renderSettings();renderChecklist()}};
+el("exportData").onclick=()=>{let blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});let a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="vene-minna-varmuuskopio.json";a.click();URL.revokeObjectURL(a.href)};
+el("importData").onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!Array.isArray(x.items)||!Array.isArray(x.trips))throw Error();if(!confirm("Korvataanko nykyiset tiedot varmuuskopion sisällöllä?"))return;data=x;draft=data.draft||freshDraft();persist();loadDraft();renderChecklist();alert("Varmuuskopio palautettu.")}catch{alert("Tiedostoa ei voitu lukea varmuuskopiona.")}};
+
+async function refreshCloudData(){
+ const btn=el("refreshBtn"), status=el("refreshStatus");
+ if(!session||!cloudReady){status.textContent="Kirjaudu ensin sisään.";return}
+ if(btn.disabled)return;
+ btn.disabled=true;status.textContent="Päivitetään…";
+ try{
+  if(syncPending) await flushSync();
+  if(syncPending) throw Error("Tämän selaimen muutoksia ei saatu tallennettua. Päivitys keskeytettiin.");
+  const remote=await fetchCloud();
+  if(!localHasContent(remote)&&localHasContent(data)) throw Error("Pilvitietokanta näyttää tyhjältä. Paikallisia tietoja ei korvattu.");
+  data={...freshData(),...remote,items:Array.isArray(remote.items)&&remote.items.length?remote.items:[...DEFAULT_ITEMS],trips:Array.isArray(remote.trips)?remote.trips:[]};
+  draft=data.draft||freshDraft();
+  localStorage.setItem(KEY,JSON.stringify(data));
+  loadDraft();renderChecklist();renderHistory();renderSettings();
+  status.textContent="Tiedot päivitetty ✓";
+  cloudMessage("Pilvitiedot päivitetty ✓");
+ }catch(e){status.textContent="Päivitys epäonnistui: "+e.message;cloudMessage("Päivitys epäonnistui: "+e.message)}
+ finally{btn.disabled=false}
+}
+el("refreshBtn").onclick=refreshCloudData;
+
+if("serviceWorker" in navigator){
+ window.addEventListener("load",()=>{
+  navigator.serviceWorker.register("./sw.js").then(()=>{}).catch(err=>{
+   console.warn("Offline-tuen käyttöönotto epäonnistui:",err);
+  });
+ });
+}
+setLoginUI();startAuth();
+</script>
+</body></html>
