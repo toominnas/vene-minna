@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Vene-Minna">
-<title>Vene-Minna 3.0</title>
+<title>Vene-Minna 3.0.2</title>
 <style>
 :root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#173042;background:#f3f7f8}
 *{box-sizing:border-box}body{margin:0}header{background:#12384b;color:white;padding:22px 18px}
@@ -169,7 +169,7 @@ $("importData").onchange=async e=>{
  }catch(err){alert("Varmuuskopiota ei voitu lukea.")}
  e.target.value="";
 };
-if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(err=>console.warn("Offline-tuki ei käynnistynyt",err)))}
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").then(reg=>reg.update()).catch(err=>console.warn("Offline-tuki ei käynnistynyt",err)))}
 renderList();
 window.addEventListener("online",()=>$("status").textContent="Verkkoyhteys käytettävissä. Tarkistuslista toimii myös offline-tilassa.");
 window.addEventListener("offline",()=>$("status").textContent="Offline-tila – tarkistuslista toimii tässä laitteessa.");
