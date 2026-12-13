@@ -23,6 +23,9 @@ h2{font-size:1.2rem;margin:0 0 12px}.muted{color:#617782;font-size:.9rem}
 .checkrow{display:flex;align-items:center;gap:10px;padding:9px 5px;border-bottom:1px solid #edf1f3}
 .checkrow input{width:23px;height:23px;flex:0 0 auto;accent-color:#17627d}.checkrow span{flex:1}
 #checklist{display:grid;gap:2px}.pill{display:inline-block;background:#e8f2f5;border-radius:30px;padding:5px 10px;font-size:.9rem}
+.progress-wrap{margin:8px 0 15px}
+.progress-track{height:13px;width:100%;background:#e5edf0;border-radius:20px;overflow:hidden}
+.progress-fill{height:100%;width:0%;background:#20845d;border-radius:20px;transition:width .2s ease}
 .item{display:flex;align-items:center;gap:7px;padding:8px 0;border-bottom:1px solid #edf1f3}
 .item input{flex:1;min-width:0;padding:9px;border:1px solid #cbd9df;border-radius:8px;font:inherit}
 input[type=text]{color:#173042}.hidden{display:none!important}
@@ -39,14 +42,23 @@ input[type=text]{color:#173042}.hidden{display:none!important}
 </nav>
 <section id="list">
 <div class="panel">
-<div class="row" style="justify-content:space-between">
-<h2>Ennen lähtöä</h2><span id="progress" class="pill">0 / 0 tarkistettu</span>
+<div class="row" style="justify-content:space-between;align-items:center">
+<h2>Ennen lähtöä</h2>
+<button id="reset" class="primary">Aloita uusi tarkistus</button>
+</div>
+<div class="progress-wrap" aria-live="polite">
+<div class="row" style="justify-content:space-between;margin-bottom:7px">
+<strong id="progress">0 % tarkistettu</strong>
+<span id="progressCount" class="muted">0 / 0 kohtaa</span>
+</div>
+<div class="progress-track" role="progressbar" aria-label="Tarkistuslistan edistyminen" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
+<div id="progressFill" class="progress-fill"></div>
+</div>
 </div>
 <p class="muted">Merkitse jokainen kohta tehdyksi. Tarkistus tallentuu automaattisesti tähän iPhoneen ja toimii myös offline-tilassa.</p>
 <div id="checklist"></div>
-<div class="row" style="margin-top:16px">
-<button id="reset" class="primary">Aloita uusi tarkistus</button>
-<button id="allDone">Merkitse kaikki tehdyiksi</button>
+<div class="row" style="margin-top:18px;justify-content:center">
+<button id="confirmList" class="primary" style="min-width:190px">Vahvista lista</button>
 </div>
 <p id="status" class="status" aria-live="polite"></p>
 </div>
@@ -91,7 +103,11 @@ function renderList(){
 }
 function updateProgress(){
  const count=data.items.filter(x=>!!data.checks[x]).length;
- $("progress").textContent=`${count} / ${data.items.length} tarkistettu`;
+ const percent=data.items.length?Math.round(count/data.items.length*100):0;
+ $("progress").textContent=`${percent} % tarkistettu`;
+ $("progressCount").textContent=`${count} / ${data.items.length} kohtaa`;
+ $("progressFill").style.width=percent+"%";
+ $("progressBar").setAttribute("aria-valuenow",String(percent));
 }
 function renderSettings(){
  const box=$("editItems");box.innerHTML="";
@@ -126,7 +142,15 @@ $("reset").onclick=()=>{
  if(!confirm("Tyhjennetäänkö tämän tarkistuksen kaikki rastit? Lista ja sen sisältö säilyvät."))return;
  data.checks={};save();renderList();$("status").textContent="Uusi tarkistus aloitettu.";
 };
-$("allDone").onclick=()=>{data.items.forEach(x=>data.checks[x]=true);save();renderList();$("status").textContent="Kaikki kohdat merkitty tehdyiksi."};
+$("confirmList").onclick=()=>{
+ const count=data.items.filter(x=>!!data.checks[x]).length;
+ const percent=data.items.length?Math.round(count/data.items.length*100):0;
+ if(percent<100){
+  $("status").textContent=`Lista ei ole vielä valmis: ${percent} % tarkistettu. Tarkista puuttuvat kohdat.`;
+  return;
+ }
+ $("status").textContent="Lista vahvistettu – kaikki tarkistuskohdat on käyty läpi. Hyvää matkaa!";
+};
 document.querySelectorAll(".tab").forEach(btn=>btn.onclick=()=>{
  const tab=btn.dataset.tab;
  document.querySelectorAll("main section").forEach(s=>s.classList.toggle("hidden",s.id!==tab));
